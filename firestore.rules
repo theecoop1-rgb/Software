@@ -1,0 +1,345 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isOriginalDesigner() {
+      return isVerifiedUser() && request.auth.token.email == 'theecoop1@gmail.com';
+    }
+
+    function isValidVerdict(v) {
+      return v in ['Confirmed Scam', 'High-Risk Phishing', 'Suspicious Mass', 'Legitimate'];
+    }
+
+    function isValidChannel(c) {
+      return c in ['SMS', 'WhatsApp', 'Telegram', 'Email', 'Mixed'];
+    }
+
+    function isValidOriginStatus(s) {
+      return s in ['Active Threat', 'Under Review', 'Blocked', 'Verified Safe'];
+    }
+
+    function isValidClusterStage(s) {
+      return s in ['Initial Hook', 'Trust & Rapport', 'Urgency Escalation', 'Payment / Credential Trap'];
+    }
+
+    function isValidAlertAction(a) {
+      return a in ['Block Origin', 'Quarantine Script', 'Warn Recipients', 'Report Carrier'];
+    }
+
+    function isValidAlertStatus(s) {
+      return s in ['Active', 'Resolved'];
+    }
+
+    function isValidBlockSource(s) {
+      return s in ['Manual', 'Auto-Throttle', 'Scam Origin'];
+    }
+
+    function isValidBlockStatus(s) {
+      return s in ['Blocked', 'Released'];
+    }
+
+    function isValidActorMode(m) {
+      return m in [
+        'Automated Bot',
+        'Live Human Operator',
+        'Hybrid Bot-to-Live',
+        'Legitimate Automated System'
+      ];
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.seededDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrigin(data) {
+      return isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.label is string && data.label.size() >= 2 && data.label.size() <= 120
+        && data.locationName is string && data.locationName.size() >= 2 && data.locationName.size() <= 120
+        && data.ipAddress is string && data.ipAddress.size() >= 3 && data.ipAddress.size() <= 64
+        && data.asn is string && data.asn.size() >= 2 && data.asn.size() <= 64
+        && data.isp is string && data.isp.size() >= 2 && data.isp.size() <= 120
+        && (data.latitude is number) && data.latitude >= -90 && data.latitude <= 90
+        && (data.longitude is number) && data.longitude >= -180 && data.longitude <= 180
+        && data.ipOrGateway is string && data.ipOrGateway.size() >= 2 && data.ipOrGateway.size() <= 120
+        && isValidChannel(data.channel)
+        && data.recipientsReached is int && data.recipientsReached >= 0 && data.recipientsReached <= 10000000
+        && data.messagesSent is int && data.messagesSent >= 0 && data.messagesSent <= 100000000
+        && data.scamType is string && data.scamType.size() >= 2 && data.scamType.size() <= 80
+        && data.riskScore is int && data.riskScore >= 0 && data.riskScore <= 100
+        && isValidVerdict(data.verdict)
+        && isValidOriginStatus(data.status)
+        && data.repeatedScript is string && data.repeatedScript.size() >= 4 && data.repeatedScript.size() <= 1200
+        && data.similarityPct is int && data.similarityPct >= 0 && data.similarityPct <= 100
+        && data.iocs is list && data.iocs.size() <= 10
+        && (data.iocs.size() == 0 || (data.iocs[0] is string && data.iocs[0].size() >= 1 && data.iocs[0].size() <= 200))
+        && data.protectionAdvisory is string && data.protectionAdvisory.size() >= 4 && data.protectionAdvisory.size() <= 1000
+        && data.protectedCount is int && data.protectedCount >= 0 && data.protectedCount <= 10000000
+        && isValidActorMode(data.actorMode)
+        && data.transactionMethod is string && data.transactionMethod.size() >= 2 && data.transactionMethod.size() <= 140
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCluster(data) {
+      return isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.originId)
+        && data.clusterName is string && data.clusterName.size() >= 2 && data.clusterName.size() <= 120
+        && data.scamCategory is string && data.scamCategory.size() >= 2 && data.scamCategory.size() <= 80
+        && data.canonicalTemplate is string && data.canonicalTemplate.size() >= 4 && data.canonicalTemplate.size() <= 1200
+        && data.sampleMessages is list && data.sampleMessages.size() >= 1 && data.sampleMessages.size() <= 6
+        && data.sampleMessages[0] is string && data.sampleMessages[0].size() >= 2 && data.sampleMessages[0].size() <= 600
+        && isValidClusterStage(data.conversationStage)
+        && data.matchCount is int && data.matchCount >= 1 && data.matchCount <= 10000000
+        && data.uniqueRecipients is int && data.uniqueRecipients >= 1 && data.uniqueRecipients <= 10000000
+        && data.similarityScore is int && data.similarityScore >= 0 && data.similarityScore <= 100
+        && isValidVerdict(data.verdict)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlert(data) {
+      return isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.originId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && isValidAlertAction(data.actionType)
+        && data.recipientsProtected is int && data.recipientsProtected >= 0 && data.recipientsProtected <= 10000000
+        && data.advisoryText is string && data.advisoryText.size() >= 4 && data.advisoryText.size() <= 1000
+        && isValidAlertStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSecurityBlock(data) {
+      return isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ipAddress is string && data.ipAddress.size() >= 3 && data.ipAddress.size() <= 64
+        && data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 200
+        && isValidBlockSource(data.source)
+        && isValidBlockStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isOriginalDesigner()
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().keys().hasAll(['uid', 'displayName', 'email', 'seededDemo', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['uid', 'displayName', 'email', 'seededDemo', 'createdAt', 'updatedAt'])
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOriginalDesigner()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['seededDemo', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    match /origins/{originId} {
+      allow get: if isValidId(originId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isOriginalDesigner()
+        && isValidId(originId)
+        && incoming().keys().hasAll([
+          'ownerId', 'label', 'locationName', 'ipAddress', 'asn', 'isp',
+          'latitude', 'longitude', 'ipOrGateway', 'channel',
+          'recipientsReached', 'messagesSent', 'scamType', 'riskScore', 'verdict',
+          'status', 'repeatedScript', 'similarityPct', 'iocs', 'protectionAdvisory',
+          'protectedCount', 'actorMode', 'transactionMethod', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'label', 'locationName', 'ipAddress', 'asn', 'isp',
+          'latitude', 'longitude', 'ipOrGateway', 'channel',
+          'recipientsReached', 'messagesSent', 'scamType', 'riskScore', 'verdict',
+          'status', 'repeatedScript', 'similarityPct', 'iocs', 'protectionAdvisory',
+          'protectedCount', 'actorMode', 'transactionMethod', 'createdAt', 'updatedAt'
+        ])
+        && isValidOrigin(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOriginalDesigner()
+        && isValidId(originId)
+        && isOwner(existing().ownerId)
+        && isValidOrigin(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'protectedCount', 'updatedAt'])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'ipAddress', 'locationName', 'asn', 'isp', 'latitude', 'longitude', 'ipOrGateway', 'updatedAt'
+            ])
+          ) ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'scamType', 'riskScore', 'verdict', 'repeatedScript',
+              'similarityPct', 'iocs', 'protectionAdvisory', 'recipientsReached',
+              'messagesSent', 'actorMode', 'transactionMethod', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isOriginalDesigner()
+        && isValidId(originId)
+        && isOwner(existing().ownerId);
+    }
+
+    match /clusters/{clusterId} {
+      allow get: if isValidId(clusterId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isOriginalDesigner()
+        && isValidId(clusterId)
+        && incoming().keys().hasAll([
+          'ownerId', 'originId', 'clusterName', 'scamCategory', 'canonicalTemplate',
+          'sampleMessages', 'conversationStage', 'matchCount', 'uniqueRecipients',
+          'similarityScore', 'verdict', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'originId', 'clusterName', 'scamCategory', 'canonicalTemplate',
+          'sampleMessages', 'conversationStage', 'matchCount', 'uniqueRecipients',
+          'similarityScore', 'verdict', 'createdAt', 'updatedAt'
+        ])
+        && isValidCluster(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/origins/$(incoming().originId))
+        && get(/databases/$(database)/documents/origins/$(incoming().originId)).data.ownerId == request.auth.uid;
+      allow update: if isOriginalDesigner()
+        && isValidId(clusterId)
+        && isOwner(existing().ownerId)
+        && isValidCluster(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().originId == existing().originId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'matchCount', 'uniqueRecipients', 'similarityScore', 'sampleMessages', 'verdict', 'updatedAt'
+          ])
+        );
+      allow delete: if isOriginalDesigner()
+        && isValidId(clusterId)
+        && isOwner(existing().ownerId);
+    }
+
+    match /alerts/{alertId} {
+      allow get: if isValidId(alertId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isOriginalDesigner()
+        && isValidId(alertId)
+        && incoming().keys().hasAll([
+          'ownerId', 'originId', 'title', 'actionType', 'recipientsProtected',
+          'advisoryText', 'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'originId', 'title', 'actionType', 'recipientsProtected',
+          'advisoryText', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidAlert(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/origins/$(incoming().originId))
+        && get(/databases/$(database)/documents/origins/$(incoming().originId)).data.ownerId == request.auth.uid;
+      allow update: if isOriginalDesigner()
+        && isValidId(alertId)
+        && isOwner(existing().ownerId)
+        && existing().status != 'Resolved'
+        && isValidAlert(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().originId == existing().originId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isOriginalDesigner()
+        && isValidId(alertId)
+        && isOwner(existing().ownerId);
+    }
+
+    match /security_blocks/{blockId} {
+      allow get: if isValidId(blockId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isOriginalDesigner()
+        && isValidId(blockId)
+        && incoming().keys().hasAll([
+          'ownerId', 'ipAddress', 'reason', 'source', 'status', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'ipAddress', 'reason', 'source', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidSecurityBlock(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOriginalDesigner()
+        && isValidId(blockId)
+        && isOwner(existing().ownerId)
+        && isValidSecurityBlock(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().ipAddress == existing().ipAddress
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reason', 'updatedAt']);
+      allow delete: if isOriginalDesigner()
+        && isValidId(blockId)
+        && isOwner(existing().ownerId);
+    }
+  }
+}

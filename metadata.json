@@ -1,0 +1,6 @@
+{
+  "name": "SentinelTrace",
+  "description": "Track high-volume outbound messages from single origins, analyze repeated conversation scripts, and detect fraud and scam campaigns to protect targeted people.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

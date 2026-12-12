@@ -1,0 +1,382 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Analyst profile and workspace seeding state, isolated per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "seededDemo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "seededDemo", "createdAt", "updatedAt"]
+    },
+    "MessageOrigin": {
+      "title": "MessageOrigin",
+      "description": "A single IP address, network location, or VoIP relay sending high-volume messages to hundreds of recipients.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "locationName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "ipAddress": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "asn": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "isp": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "ipOrGateway": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["SMS", "WhatsApp", "Telegram", "Email", "Mixed"]
+        },
+        "recipientsReached": {
+          "type": "integer"
+        },
+        "messagesSent": {
+          "type": "integer"
+        },
+        "scamType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "riskScore": {
+          "type": "integer"
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["Confirmed Scam", "High-Risk Phishing", "Suspicious Mass", "Legitimate"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active Threat", "Under Review", "Blocked", "Verified Safe"]
+        },
+        "repeatedScript": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1200
+        },
+        "similarityPct": {
+          "type": "integer"
+        },
+        "iocs": {
+          "type": "array",
+          "description": "Bounded list of up to 10 extracted indicators of compromise."
+        },
+        "protectionAdvisory": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1000
+        },
+        "protectedCount": {
+          "type": "integer"
+        },
+        "actorMode": {
+          "type": "string",
+          "enum": [
+            "Automated Bot",
+            "Live Human Operator",
+            "Hybrid Bot-to-Live",
+            "Legitimate Automated System"
+          ]
+        },
+        "transactionMethod": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "label",
+        "locationName",
+        "ipAddress",
+        "asn",
+        "isp",
+        "latitude",
+        "longitude",
+        "ipOrGateway",
+        "channel",
+        "recipientsReached",
+        "messagesSent",
+        "scamType",
+        "riskScore",
+        "verdict",
+        "status",
+        "repeatedScript",
+        "similarityPct",
+        "iocs",
+        "protectionAdvisory",
+        "protectedCount",
+        "actorMode",
+        "transactionMethod",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConversationCluster": {
+      "title": "ConversationCluster",
+      "description": "Repeated script or conversational template detected across hundreds of targeted recipients from an origin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "originId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clusterName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "scamCategory": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "canonicalTemplate": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1200
+        },
+        "sampleMessages": {
+          "type": "array",
+          "description": "Bounded list of up to 6 observed message variations."
+        },
+        "conversationStage": {
+          "type": "string",
+          "enum": ["Initial Hook", "Trust & Rapport", "Urgency Escalation", "Payment / Credential Trap"]
+        },
+        "matchCount": {
+          "type": "integer"
+        },
+        "uniqueRecipients": {
+          "type": "integer"
+        },
+        "similarityScore": {
+          "type": "integer"
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["Confirmed Scam", "High-Risk Phishing", "Suspicious Mass", "Legitimate"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "originId",
+        "clusterName",
+        "scamCategory",
+        "canonicalTemplate",
+        "sampleMessages",
+        "conversationStage",
+        "matchCount",
+        "uniqueRecipients",
+        "similarityScore",
+        "verdict",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProtectionAlert": {
+      "title": "ProtectionAlert",
+      "description": "Protective mitigation action or recipient warning issued against a tracked origin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "originId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "actionType": {
+          "type": "string",
+          "enum": ["Block Origin", "Quarantine Script", "Warn Recipients", "Report Carrier"]
+        },
+        "recipientsProtected": {
+          "type": "integer"
+        },
+        "advisoryText": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "originId",
+        "title",
+        "actionType",
+        "recipientsProtected",
+        "advisoryText",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SecurityBlock": {
+      "title": "SecurityBlock",
+      "description": "Blocked scammer or attacker IP rule preventing access to application APIs.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ipAddress": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "source": {
+          "type": "string",
+          "enum": ["Manual", "Auto-Throttle", "Scam Origin"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Blocked", "Released"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "ipAddress", "reason", "source", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private analyst workspace profile and seeding state."
+    },
+    "/origins/{originId}": {
+      "schema": { "$ref": "#/entities/MessageOrigin" },
+      "description": "Tracked IP addresses and single-location origins sending high-volume outbound messages."
+    },
+    "/clusters/{clusterId}": {
+      "schema": { "$ref": "#/entities/ConversationCluster" },
+      "description": "Repeated conversation templates and message variations linked to an origin."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/ProtectionAlert" },
+      "description": "Protective actions, origin blocks, and recipient advisories."
+    },
+    "/security_blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/SecurityBlock" },
+      "description": "IP access blocklist rules protecting the application from scammers."
+    }
+  }
+}
